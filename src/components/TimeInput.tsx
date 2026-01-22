@@ -21,7 +21,8 @@ export function TimeInput({ value, onChange, label, id }: TimeInputProps) {
         type="time"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-secondary/50 border-border/50 focus:border-primary/50"
+        className="bg-secondary/50 border-border/50 focus:border-primary/50 [&::-webkit-calendar-picker-indicator]:invert"
+        step="60"
       />
     </div>
   );
