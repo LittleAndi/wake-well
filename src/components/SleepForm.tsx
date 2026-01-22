@@ -17,10 +17,46 @@ interface SleepFormProps {
   initialData?: Partial<SleepEpisode>;
 }
 
+// Helper to get current time as HH:MM
+const getCurrentTime = () => {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+};
+
+// Helper to subtract hours from a time string
+const subtractHours = (time: string, hours: number): string => {
+  const [h, m] = time.split(':').map(Number);
+  const totalMinutes = h * 60 + m - hours * 60;
+  const adjustedMinutes = totalMinutes < 0 ? totalMinutes + 24 * 60 : totalMinutes;
+  const newHours = Math.floor(adjustedMinutes / 60) % 24;
+  const newMins = adjustedMinutes % 60;
+  return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;
+};
+
+// Helper to add minutes to a time string
+const addMinutes = (time: string, minutes: number): string => {
+  const [h, m] = time.split(':').map(Number);
+  const totalMinutes = h * 60 + m + minutes;
+  const newHours = Math.floor(totalMinutes / 60) % 24;
+  const newMins = totalMinutes % 60;
+  return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;
+};
+
 export function SleepForm({ dayEntryId, date, onSave, onCancel, initialData }: SleepFormProps) {
+  const defaultWakeTime = getCurrentTime();
+  const defaultNightBedtime = subtractHours(defaultWakeTime, 6); // 6h before now
+  const defaultNapStart = subtractHours(defaultWakeTime, 0); // now - 30min would be odd, use now
+  const defaultNapEnd = addMinutes(defaultNapStart, 30); // 30 min nap
+
   const [type, setType] = useState<SleepType>(initialData?.type || 'night');
-  const [bedtime, setBedtime] = useState(initialData?.startAt?.split('T')[1]?.slice(0, 5) || '23:00');
-  const [wakeTime, setWakeTime] = useState(initialData?.endAt?.split('T')[1]?.slice(0, 5) || '07:00');
+  const [bedtime, setBedtime] = useState(
+    initialData?.startAt?.split('T')[1]?.slice(0, 5) || 
+    (initialData?.type === 'nap' ? subtractHours(defaultWakeTime, 0.5) : defaultNightBedtime)
+  );
+  const [wakeTime, setWakeTime] = useState(
+    initialData?.endAt?.split('T')[1]?.slice(0, 5) || 
+    (initialData?.type === 'nap' ? defaultWakeTime : defaultWakeTime)
+  );
   const [estimatedSleep, setEstimatedSleep] = useState<string>(
     initialData?.estimatedSleepMinutes ? String(Math.floor(initialData.estimatedSleepMinutes / 60)) : ''
   );
@@ -28,6 +64,21 @@ export function SleepForm({ dayEntryId, date, onSave, onCancel, initialData }: S
     initialData?.awakeningsCount?.toString() || ''
   );
   const [notes, setNotes] = useState(initialData?.notes || '');
+
+  // Update defaults when type changes
+  const handleTypeChange = (newType: SleepType) => {
+    setType(newType);
+    if (!initialData?.id) {
+      const now = getCurrentTime();
+      if (newType === 'night') {
+        setBedtime(subtractHours(now, 6));
+        setWakeTime(now);
+      } else {
+        setBedtime(subtractHours(now, 0.5));
+        setWakeTime(now);
+      }
+    }
+  };
 
   const handleSave = () => {
     const bedDate = type === 'night' ? 
@@ -80,7 +131,7 @@ export function SleepForm({ dayEntryId, date, onSave, onCancel, initialData }: S
         <Button
           type="button"
           variant={type === 'night' ? 'default' : 'secondary'}
-          onClick={() => setType('night')}
+          onClick={() => handleTypeChange('night')}
           className={cn('flex-1 gap-2', type === 'night' && 'glow-effect')}
         >
           <Moon className="h-4 w-4" />
@@ -89,7 +140,7 @@ export function SleepForm({ dayEntryId, date, onSave, onCancel, initialData }: S
         <Button
           type="button"
           variant={type === 'nap' ? 'default' : 'secondary'}
-          onClick={() => setType('nap')}
+          onClick={() => handleTypeChange('nap')}
           className={cn('flex-1 gap-2', type === 'nap' && 'glow-effect')}
         >
           <Sun className="h-4 w-4" />

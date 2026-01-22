@@ -19,9 +19,28 @@ interface WakeBlockFormProps {
   defaultStartTime?: string;
 }
 
+// Helper to get current time as HH:MM
+const getCurrentTime = () => {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+};
+
+// Helper to add hours to a time string
+const addHours = (time: string, hours: number): string => {
+  const [h, m] = time.split(':').map(Number);
+  const totalMinutes = h * 60 + m + hours * 60;
+  const newHours = Math.floor(totalMinutes / 60) % 24;
+  const newMins = totalMinutes % 60;
+  return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;
+};
+
 export function WakeBlockForm({ dayEntryId, date, onSave, onCancel, initialData, defaultStartTime }: WakeBlockFormProps) {
-  const [startTime, setStartTime] = useState(initialData?.startAt?.split('T')[1]?.slice(0, 5) || defaultStartTime || '09:00');
-  const [endTime, setEndTime] = useState(initialData?.endAt?.split('T')[1]?.slice(0, 5) || '12:00');
+  const now = getCurrentTime();
+  const defaultStart = initialData?.startAt?.split('T')[1]?.slice(0, 5) || defaultStartTime || now;
+  const defaultEnd = initialData?.endAt?.split('T')[1]?.slice(0, 5) || addHours(defaultStart, 3);
+
+  const [startTime, setStartTime] = useState(defaultStart);
+  const [endTime, setEndTime] = useState(defaultEnd);
   const [category, setCategory] = useState<ActivityCategory>(initialData?.activityCategory || 'deep_work');
   const [activityLabel, setActivityLabel] = useState(initialData?.activityLabel || '');
   const [alertness, setAlertness] = useState(initialData?.alertness || 5);
