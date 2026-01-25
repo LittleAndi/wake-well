@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { DayEntry } from '@/types/sleep';
 import { Header } from '@/components/Header';
 import { Navigation } from '@/components/Navigation';
@@ -10,16 +10,16 @@ import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, isThisWeek } from '
 
 export default function WeekView() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
-  const [entries, setEntries] = useState<DayEntry[]>([]);
+  //const [entries, setEntries] = useState<DayEntry[]>([]);
 
   const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
   const isCurrentWeek = isThisWeek(weekStart, { weekStartsOn: 1 });
 
-  useEffect(() => {
+  const entries : DayEntry[] = useMemo(() => {
     const from = format(weekStart, 'yyyy-MM-dd');
     const to = format(weekEnd, 'yyyy-MM-dd');
-    setEntries(getEntriesInRange(from, to));
-  }, [weekStart]);
+    return getEntriesInRange(from, to);
+  }, [weekStart, weekEnd]);
 
   const goToPrevWeek = () => setWeekStart(subWeeks(weekStart, 1));
   const goToNextWeek = () => {
