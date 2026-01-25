@@ -103,22 +103,16 @@ export default function Today() {
   };
 
   const goToPrevDay = () => {
-    setCurrentDate(format(subDays(new Date(currentDate), 1), 'yyyy-MM-dd'));
-    setFormState('none');
+    const prev = format(subDays(new Date(currentDate), 1), "yyyy-MM-dd");
+    setDate(prev);
   };
 
   const goToNextDay = () => {
-    const next = format(addDays(new Date(currentDate), 1), 'yyyy-MM-dd');
-    if (next <= getToday()) {
-      setCurrentDate(next);
-      setFormState('none');
-    }
+    const next = format(addDays(new Date(currentDate), 1), "yyyy-MM-dd");
+    if (next <= getToday()) setDate(next);
   };
 
-  const goToToday = () => {
-    setCurrentDate(getToday());
-    setFormState('none');
-  };
+  const goToToday = () => setDate(getToday());
 
   const isToday = currentDate === getToday();
 
