@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { DayEntry } from '@/types/sleep';
 import { Header } from '@/components/Header';
 import { Navigation } from '@/components/Navigation';
@@ -13,13 +13,11 @@ import { cn } from '@/lib/utils';
 
 export default function TimelineView() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [entry, setEntry] = useState<DayEntry | null>(null);
 
   const dateString = format(selectedDate, 'yyyy-MM-dd');
 
-  useEffect(() => {
-    const existing = getDayEntry(dateString);
-    setEntry(existing || null);
+  const entry: DayEntry | null = useMemo(() => {
+    return getDayEntry(dateString) ?? null;
   }, [dateString]);
 
   const goToPrevDay = () => setSelectedDate(subDays(selectedDate, 1));

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { DayEntry, SleepEpisode, WakeBlock } from '@/types/sleep';
 import { Header } from '@/components/Header';
 import { Navigation } from '@/components/Navigation';
@@ -20,17 +20,24 @@ import { format, addDays, subDays } from 'date-fns';
 
 type FormState = 'none' | 'sleep' | 'wake' | 'edit-sleep' | 'edit-wake';
 
+function loadOrCreate(date: string): DayEntry {
+  return getDayEntry(date) ?? createEmptyDayEntry(date);
+}
+
 export default function Today() {
   const [currentDate, setCurrentDate] = useState(getToday());
-  const [entry, setEntry] = useState<DayEntry | null>(null);
+  const [entry, setEntry] = useState<DayEntry | null>(() => loadOrCreate(getToday()));
   const [formState, setFormState] = useState<FormState>('none');
   const [editingSleep, setEditingSleep] = useState<SleepEpisode | undefined>();
   const [editingWake, setEditingWake] = useState<WakeBlock | undefined>();
 
-  useEffect(() => {
-    const existing = getDayEntry(currentDate);
-    setEntry(existing || createEmptyDayEntry(currentDate));
-  }, [currentDate]);
+  const setDate = useCallback((date: string) => {
+    setCurrentDate(date);
+    setEntry(loadOrCreate(date));
+    setFormState("none");
+    setEditingSleep(undefined);
+    setEditingWake(undefined);
+  }, []);
 
   const saveEntry = (updated: DayEntry) => {
     saveDayEntry(updated);
@@ -38,7 +45,6 @@ export default function Today() {
   };
 
   const handleSaveSleep = (episode: SleepEpisode) => {
-    if (!entry) return;
     const exists = entry.sleepEpisodes.find(e => e.id === episode.id);
     const updated = exists
       ? { ...entry, sleepEpisodes: entry.sleepEpisodes.map(e => e.id === episode.id ? episode : e) }
@@ -49,13 +55,11 @@ export default function Today() {
   };
 
   const handleDeleteSleep = (id: string) => {
-    if (!entry) return;
     const updated = { ...entry, sleepEpisodes: entry.sleepEpisodes.filter(e => e.id !== id) };
     saveEntry(updated);
   };
 
   const handleSaveWakeBlock = (block: WakeBlock) => {
-    if (!entry) return;
     const exists = entry.wakeBlocks.find(b => b.id === block.id);
     const updated = exists
       ? { ...entry, wakeBlocks: entry.wakeBlocks.map(b => b.id === block.id ? block : b) }
@@ -66,13 +70,11 @@ export default function Today() {
   };
 
   const handleDeleteWakeBlock = (id: string) => {
-    if (!entry) return;
     const updated = { ...entry, wakeBlocks: entry.wakeBlocks.filter(b => b.id !== id) };
     saveEntry(updated);
   };
 
   const handleSaveSummary = (updates: Partial<DayEntry>) => {
-    if (!entry) return;
     saveEntry({ ...entry, ...updates });
   };
 
@@ -87,7 +89,7 @@ export default function Today() {
   };
 
   const getDefaultStartTime = (): string => {
-    if (!entry || entry.wakeBlocks.length === 0) {
+    if (entry.wakeBlocks.length === 0) {
       const nightSleep = entry?.sleepEpisodes.find(e => e.type === 'night');
       if (nightSleep) {
         return formatTime(nightSleep.endAt);
@@ -101,26 +103,18 @@ export default function Today() {
   };
 
   const goToPrevDay = () => {
-    setCurrentDate(format(subDays(new Date(currentDate), 1), 'yyyy-MM-dd'));
-    setFormState('none');
+    const prev = format(subDays(new Date(currentDate), 1), "yyyy-MM-dd");
+    setDate(prev);
   };
 
   const goToNextDay = () => {
-    const next = format(addDays(new Date(currentDate), 1), 'yyyy-MM-dd');
-    if (next <= getToday()) {
-      setCurrentDate(next);
-      setFormState('none');
-    }
+    const next = format(addDays(new Date(currentDate), 1), "yyyy-MM-dd");
+    if (next <= getToday()) setDate(next);
   };
 
-  const goToToday = () => {
-    setCurrentDate(getToday());
-    setFormState('none');
-  };
+  const goToToday = () => setDate(getToday());
 
   const isToday = currentDate === getToday();
-
-  if (!entry) return null;
 
   return (
     <div className="min-h-screen bg-background pb-24">
