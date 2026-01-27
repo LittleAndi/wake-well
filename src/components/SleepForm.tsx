@@ -81,23 +81,22 @@ export function SleepForm({ dayEntryId, date, onSave, onCancel, initialData }: S
   };
 
   const handleSave = () => {
-    const bedDate = type === 'night' ? 
-      new Date(date + 'T00:00:00').setDate(new Date(date).getDate() - 1) :
-      new Date(date + 'T00:00:00');
-    
-    const startAt = new Date(bedDate);
     const [startHour, startMin] = bedtime.split(':').map(Number);
-    startAt.setHours(startHour, startMin, 0, 0);
-    
-    const endAt = new Date(date + 'T00:00:00');
     const [endHour, endMin] = wakeTime.split(':').map(Number);
-    endAt.setHours(endHour, endMin, 0, 0);
-
-    // For naps, if end time is before start time, they're on the same day
-    if (type === 'nap') {
-      startAt.setTime(new Date(date + 'T00:00:00').getTime());
-      startAt.setHours(startHour, startMin, 0, 0);
+    
+    const startAt = new Date(date + 'T00:00:00');
+    const endAt = new Date(date + 'T00:00:00');
+    
+    if (type === 'night') {
+      // For night sleep, if bedtime is later than wake time (e.g., 23:00 -> 07:00),
+      // the bedtime is on the previous day
+      if (startHour > endHour || (startHour === endHour && startMin > endMin)) {
+        startAt.setDate(startAt.getDate() - 1);
+      }
     }
+    
+    startAt.setHours(startHour, startMin, 0, 0);
+    endAt.setHours(endHour, endMin, 0, 0);
 
     const timeInBedMinutes = Math.round((endAt.getTime() - startAt.getTime()) / (1000 * 60));
 
