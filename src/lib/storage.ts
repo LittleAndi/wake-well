@@ -53,6 +53,10 @@ export const getEntriesInRange = (from: string, to: string): DayEntry[] => {
     .sort((a, b) => a.date.localeCompare(b.date));
 };
 
+export const getAllEntries = (): DayEntry[] => {
+  return [...getStorageData().entries].sort((a, b) => a.date.localeCompare(b.date));
+};
+
 export const generateId = (): string => {
   return crypto.randomUUID();
 };
