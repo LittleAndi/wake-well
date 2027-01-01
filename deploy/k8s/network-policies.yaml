@@ -1,0 +1,24 @@
+# Nothing in the namespace may send or receive unless a rule below allows it. The app never calls out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Only the Tailscale operator's proxies reach the app. They run in the namespace `tailscale`.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wake-well
+spec:
+  podSelector:
+    matchLabels:
+      app: wake-well
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: tailscale } }
+      ports:
+        - port: http
