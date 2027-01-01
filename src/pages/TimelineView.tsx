@@ -54,7 +54,7 @@ export default function TimelineView() {
                 selected={selectedDate}
                 onSelect={(date) => date && setSelectedDate(date)}
                 disabled={(date) => date > new Date()}
-                initialFocus
+                autoFocus
                 className={cn("p-3 pointer-events-auto")}
               />
             </PopoverContent>

@@ -1,5 +1,5 @@
 # The web app for the home lab. Build from the top folder: docker build -f deploy/web/Dockerfile .
-FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /source
 COPY package.json package-lock.json ./
 RUN npm ci
