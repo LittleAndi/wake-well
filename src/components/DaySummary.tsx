@@ -7,6 +7,7 @@ import { RatingSlider } from './RatingSlider';
 import { TimeInput } from './TimeInput';
 import { Star, TrendingUp, TrendingDown, Activity, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { spanStartingOn, toTimeInput } from '@/lib/time';
 
 interface DaySummaryProps {
   entry: DayEntry;
@@ -16,11 +17,11 @@ interface DaySummaryProps {
 export function DaySummary({ entry, onSave }: DaySummaryProps) {
   const [quality, setQuality] = useState(entry.overallDayQuality || 5);
   const [energyProfile, setEnergyProfile] = useState<EnergyProfile | undefined>(entry.energyProfile);
-  const [peakStart, setPeakStart] = useState(entry.peak?.startAt?.split('T')[1]?.slice(0, 5) || '');
-  const [peakEnd, setPeakEnd] = useState(entry.peak?.endAt?.split('T')[1]?.slice(0, 5) || '');
+  const [peakStart, setPeakStart] = useState(toTimeInput(entry.peak?.startAt));
+  const [peakEnd, setPeakEnd] = useState(toTimeInput(entry.peak?.endAt));
   const [peakNote, setPeakNote] = useState(entry.peak?.note || '');
-  const [dipStart, setDipStart] = useState(entry.dip?.startAt?.split('T')[1]?.slice(0, 5) || '');
-  const [dipEnd, setDipEnd] = useState(entry.dip?.endAt?.split('T')[1]?.slice(0, 5) || '');
+  const [dipStart, setDipStart] = useState(toTimeInput(entry.dip?.startAt));
+  const [dipEnd, setDipEnd] = useState(toTimeInput(entry.dip?.endAt));
   const [dipNote, setDipNote] = useState(entry.dip?.note || '');
   const [comment, setComment] = useState(entry.freeComment || '');
 
@@ -33,16 +34,14 @@ export function DaySummary({ entry, onSave }: DaySummaryProps) {
 
     if (peakStart && peakEnd) {
       updates.peak = {
-        startAt: new Date(entry.date + 'T' + peakStart + ':00').toISOString(),
-        endAt: new Date(entry.date + 'T' + peakEnd + ':00').toISOString(),
+        ...spanStartingOn(entry.date, peakStart, peakEnd),
         note: peakNote || undefined,
       };
     }
 
     if (dipStart && dipEnd) {
       updates.dip = {
-        startAt: new Date(entry.date + 'T' + dipStart + ':00').toISOString(),
-        endAt: new Date(entry.date + 'T' + dipEnd + ':00').toISOString(),
+        ...spanStartingOn(entry.date, dipStart, dipEnd),
         note: dipNote || undefined,
       };
     }
