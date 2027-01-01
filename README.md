@@ -32,9 +32,15 @@ The app is then at http://localhost:8080.
 | `npm run lint` | Checks the code |
 | `npm test` | Runs the tests |
 | `npm run build` | Builds the app to `dist/` |
+| `npm run pack:mcp` | Builds the MCP server for Claude to `dist-mcp/` |
 
 `server/` keeps the logs, `src/lib/sync.ts` sends and fetches them, and `src/lib/merge.ts` puts two copies
 together.
+
+## Let Claude read the log
+
+[mcp/](mcp/README.md) is a small MCP server for Claude Code and Claude Desktop. It runs on a computer on
+Tailscale and can only read.
 
 ## Deploy
 

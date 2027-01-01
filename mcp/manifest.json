@@ -1,0 +1,31 @@
+{
+  "manifest_version": "0.3",
+  "name": "wake-well",
+  "display_name": "Wake Well",
+  "version": "1.0.0",
+  "description": "Lets Claude read your own sleep and alertness log. It can't change anything.",
+  "author": { "name": "LittleAndi" },
+  "repository": { "type": "git", "url": "https://github.com/LittleAndi/wake-well" },
+  "server": {
+    "type": "node",
+    "entry_point": "index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/index.mjs"],
+      "env": { "WAKE_WELL_URL": "${user_config.address}" }
+    }
+  },
+  "tools": [
+    { "name": "get_sleep_log", "description": "Reads the sleep log, day by day" },
+    { "name": "get_patterns", "description": "Reads what Wake Well has found in the log" }
+  ],
+  "user_config": {
+    "address": {
+      "type": "string",
+      "title": "Address",
+      "description": "The address of Wake Well, as in the browser. The computer must be on Tailscale.",
+      "required": true
+    }
+  },
+  "compatibility": { "platforms": ["win32", "darwin"], "runtimes": { "node": ">=20" } }
+}
