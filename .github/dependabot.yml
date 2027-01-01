@@ -18,9 +18,10 @@ updates:
       # Stay on Node 24, which has long-term support.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # Stay on nginx's stable versions, which have an even minor number. 1.31 is its mainline.
+      # Stay on nginx's stable versions, which have an even minor number. The step from 1.30 to the next
+      # stable one is made by hand.
       - dependency-name: "nginx/nginx-unprivileged"
-        versions: ["1.31.x"]
+        update-types: ["version-update:semver-minor"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
