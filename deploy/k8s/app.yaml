@@ -23,7 +23,10 @@ spec:
   # Exactly one. The API checks and saves in one go, which two at the same time can't.
   replicas: 1
   strategy:
-    type: Recreate
+    # The old one is stopped before the new one starts. `type: Recreate` says the same, but the cluster
+    # refuses that for a Deployment that already exists with rolling updates.
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 0, maxUnavailable: 1 }
   selector:
     matchLabels:
       app: wake-well
