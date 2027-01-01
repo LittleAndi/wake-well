@@ -1,0 +1,103 @@
+import { z } from 'zod';
+import { ACTIVITY_CATEGORIES, ActivityCategory, DayEntry } from '@/types/sleep';
+import { getStorageData, saveStorageData } from './storage';
+
+// Loose objects keep fields this version doesn't know about, so nothing is lost on the way.
+// Optional numbers may be null: that is how JSON writes a number the form couldn't read.
+const time = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'is not a valid time');
+const optionalText = z.string().nullish();
+const optionalNumber = z.number().nullish();
+const categories = ACTIVITY_CATEGORIES.map((c) => c.value) as [ActivityCategory, ...ActivityCategory[]];
+
+const sleepEpisode = z.looseObject({
+  id: z.string().min(1),
+  dayEntryId: z.string(),
+  type: z.enum(['night', 'nap']),
+  startAt: time,
+  endAt: time,
+  timeInBedMinutes: optionalNumber,
+  estimatedSleepMinutes: optionalNumber,
+  awakeningsCount: optionalNumber,
+  notes: optionalText,
+});
+
+const wakeBlock = z.looseObject({
+  id: z.string().min(1),
+  dayEntryId: z.string(),
+  startAt: time,
+  endAt: time,
+  activityCategory: z.enum(categories),
+  activityLabel: optionalText,
+  alertness: z.number(),
+  mentalClarity: z.number(),
+  physicalEnergy: optionalNumber,
+  mood: optionalNumber,
+  notes: optionalText,
+});
+
+const peakDip = z.looseObject({ startAt: time, endAt: time, note: optionalText });
+
+const dayEntry = z.looseObject({
+  id: z.string().min(1),
+  date: z.iso.date(),
+  overallDayQuality: optionalNumber,
+  energyProfile: z.enum(['even', 'spiky']).nullish(),
+  peak: peakDip.nullish(),
+  dip: peakDip.nullish(),
+  freeComment: optionalText,
+  sleepEpisodes: z.array(sleepEpisode),
+  wakeBlocks: z.array(wakeBlock),
+  createdAt: time,
+  updatedAt: time,
+});
+
+const exportFile = z.looseObject({ version: z.literal('1.0'), days: z.array(dayEntry) });
+
+export interface ImportResult {
+  added: number;
+  updated: number;
+  unchanged: number;
+}
+
+/** Reads a file made by exportToJSON. Throws an error with a readable message if anything is wrong. */
+export const parseExport = (text: string): DayEntry[] => {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error('This is not a JSON file.');
+  }
+  const result = exportFile.safeParse(json);
+  if (!result.success) {
+    const { path, message } = result.error.issues[0];
+    throw new Error(
+      path[0] === 'days' && path.length > 1
+        ? `Day ${Number(path[1]) + 1} in the file has a problem. ${path.slice(2).join('.')}: ${message}`
+        : 'This is not a JSON export from this app.',
+    );
+  }
+  return result.data.days as DayEntry[];
+};
+
+/** Adds days to the log. When a day exists in both places, the one changed last is kept whole. */
+export const importEntries = (days: DayEntry[]): ImportResult => {
+  const data = getStorageData();
+  const byDate = new Map(data.entries.map((e) => [e.date, e]));
+  const result: ImportResult = { added: 0, updated: 0, unchanged: 0 };
+
+  for (const day of days) {
+    const existing = byDate.get(day.date);
+    if (existing && Date.parse(existing.updatedAt) >= Date.parse(day.updatedAt)) {
+      result.unchanged++;
+      continue;
+    }
+    byDate.set(day.date, day);
+    result[existing ? 'updated' : 'added']++;
+  }
+
+  // One write, so the log is either fully updated or not touched
+  if (result.added || result.updated) {
+    saveStorageData({ ...data, entries: [...byDate.values()] });
+  }
+  return result;
+};
