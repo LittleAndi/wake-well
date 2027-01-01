@@ -1,5 +1,5 @@
-# Applied by Flux in the home lab cluster (homelab ADR-0018). The workflow images.yml sets the tag to
-# sha-<commit> before it publishes these files. Don't apply them by hand, see deploy/README.md.
+# Applied by Flux in the home lab cluster (homelab ADR-0018). The workflow images.yml sets the tags to
+# sha-<commit> and api-sha-<commit> before it publishes these files. Don't apply them by hand, see deploy/README.md.
 # The namespace and the account Flux uses are in the homelab repo.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -9,3 +9,7 @@ resources:
 images:
   - name: ghcr.io/littleandi/wake-well
     newTag: main
+  # The same package, so that no second one has to be made public
+  - name: wake-well-api
+    newName: ghcr.io/littleandi/wake-well
+    newTag: api-main

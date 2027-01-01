@@ -1,10 +1,19 @@
-# The files in k8s/ as the test cluster runs them, with the image that was just built.
+# The files in k8s/ as the test cluster runs them, with the images that were just built.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: wake-well
 resources:
   - ../k8s
-images:
-  - name: ghcr.io/littleandi/wake-well
-    newName: wake-well
-    newTag: test
+# By container, since k8s/ gives both images the same name
+patches:
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: wake-well
+      spec:
+        template:
+          spec:
+            containers:
+              - { name: web, image: "wake-well:test" }
+              - { name: api, image: "wake-well:api-test" }

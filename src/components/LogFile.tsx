@@ -3,7 +3,8 @@ import { downloadFile, exportToCSV, exportToJSON, exportToMarkdown } from '@/lib
 import { importEntries, parseExport } from '@/lib/import';
 import { getAllEntries, getEntriesInRange, getStorageData, getToday } from '@/lib/storage';
 import { change, say } from '@/lib/store';
-import { addDays, formatDate, toLocalDate } from '@/lib/time';
+import { useSync } from '@/lib/sync';
+import { addDays, formatDate, toLocalDate, toTimeInput } from '@/lib/time';
 import { DayEntry } from '@/types/sleep';
 
 const LAST_EXPORT = 'wake-well-last-export';
@@ -15,7 +16,32 @@ const FORMATS = {
   CSV: { write: exportToCSV, end: 'csv', type: 'text/csv' },
 };
 
-/** Export, import, and what keeps the log safe in this browser. */
+const PROBLEMS = {
+  offline: 'The home server can’t be reached right now.',
+  'unknown-user': 'The home server doesn’t know who you are. Open the app from a device that is signed in to Tailscale as you.',
+  failed: 'The home server could not save the log.',
+};
+
+/** Where the log is saved, and whether the server has all of it. */
+const Saved = () => {
+  const { user, at, problem } = useSync();
+  const [kept, setKept] = useState<boolean>();
+  useEffect(() => {
+    navigator.storage?.persisted?.().then(setKept, () => {});
+  }, []);
+
+  const last = at && `${formatDate(toLocalDate(at))} at ${toTimeInput(at)}`;
+  if (!problem)
+    return <p className="soft">{last ? `Saved on the home server as ${user}, last on ${last}. This browser has a copy, so the app works without a connection.` : 'Saving to the home server…'}</p>;
+  return (
+    <p className="soft">
+      {PROBLEMS[problem]} {last ? `What you changed after ${last} is only in this browser until then.` : 'Until then the log is only in this browser.'}
+      {kept === false && ' The browser may clear it if it runs out of space, or if the app is not opened for a while.'}
+    </p>
+  );
+};
+
+/** Where the log is, export and import. */
 export const LogFile = () => {
   const id = useId();
   const file = useRef<HTMLInputElement>(null);
@@ -23,11 +49,6 @@ export const LogFile = () => {
   const [from, setFrom] = useState(addDays(getToday(), -7));
   const [to, setTo] = useState(getToday());
   const [exported, setExported] = useState(() => localStorage.getItem(LAST_EXPORT));
-  const [kept, setKept] = useState<boolean>();
-
-  useEffect(() => {
-    navigator.storage?.persisted?.().then(setKept, () => {});
-  }, []);
 
   const save = (format: keyof typeof FORMATS) => {
     const entries = all ? getAllEntries() : getEntriesInRange(from, to);
@@ -63,10 +84,8 @@ export const LogFile = () => {
   return (
     <section>
       <h2>Your log</h2>
-      <p className="soft">
-        The log is only in this browser. {exported ? `All of it was last exported as JSON on ${formatDate(toLocalDate(exported))}.` : 'All of it has never been exported as JSON.'}
-        {kept === false && ' The browser may clear it if it runs out of space, or if the app is not opened for a while.'}
-      </p>
+      <Saved />
+      {exported && <p className="soft">All of it was last exported as JSON on {formatDate(toLocalDate(exported))}.</p>}
       <div className="chips" role="group" aria-label="What to export">
         <button aria-pressed={all} onClick={() => setAll(true)}>Everything</button>
         <button aria-pressed={!all} onClick={() => setAll(false)}>Some days</button>

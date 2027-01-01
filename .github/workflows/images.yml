@@ -1,7 +1,7 @@
 name: Images
 
-# Builds the image for the home lab and tests it with the files in deploy/k8s/ in a small cluster.
-# On main it then publishes the image, and deploy/k8s/ as a signed artifact, which Flux in the home
+# Builds the images for the home lab and tests them with the files in deploy/k8s/ in a small cluster.
+# On main it then publishes the images, and deploy/k8s/ as a signed artifact, which Flux in the home
 # lab follows (homelab ADR-0018). Pull requests publish nothing.
 #
 # The cluster only trusts signatures made by this file on refs/heads/main. Renaming the file or the
@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths: &paths
       - "src/**"
+      - "server/**"
       - "public/**"
       - "index.html"
       - "package*.json"
@@ -41,6 +42,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t wake-well:test -f deploy/web/Dockerfile .
+      - run: docker build -t wake-well:api-test -f deploy/api/Dockerfile .
       - name: Check that the files for the cluster can be read
         run: kubectl kustomize deploy/k8s > /dev/null
       - name: Test the files in a small cluster
@@ -72,19 +74,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and publish the image
+      - name: Build and publish the images
         run: |
           tag="sha-${GITHUB_SHA::7}"
           docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             -t "$IMAGE:$tag" -f deploy/web/Dockerfile .
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:api-$tag" -f deploy/api/Dockerfile .
           docker push "$IMAGE:$tag"
+          docker push "$IMAGE:api-$tag"
 
       - name: Publish and sign the files for the cluster
         run: |
           set -euo pipefail
           tag="sha-${GITHUB_SHA::7}"
-          (cd deploy/k8s && kustomize edit set image "$IMAGE:$tag")
-          kubectl kustomize deploy/k8s | grep -F "image: $IMAGE:$tag"
+          (cd deploy/k8s && kustomize edit set image "$IMAGE:$tag" "wake-well-api=$IMAGE:api-$tag")
+          kubectl kustomize deploy/k8s > /tmp/k8s.yaml
+          grep -F "image: $IMAGE:$tag" /tmp/k8s.yaml
+          grep -F "image: $IMAGE:api-$tag" /tmp/k8s.yaml
           ref=$(flux push artifact "$ARTIFACT:$tag" \
             --path=deploy/k8s \
             --source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \

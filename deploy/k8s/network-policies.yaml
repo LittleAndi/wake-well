@@ -8,6 +8,7 @@ spec:
   policyTypes: [Ingress, Egress]
 ---
 # Only the Tailscale operator's proxies reach the app. They run in the namespace `tailscale`.
+# The API believes what they say about who is asking, so never open this, or the port `api`, to others.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

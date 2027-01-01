@@ -171,7 +171,8 @@ export const wakeUp = (data: StorageData, now = new Date()): StorageData => {
     sleepEpisodes: [
       ...day.sleepEpisodes,
       {
-        id: generateId(),
+        // The same night, also when two devices say that it is over
+        id: `sleep-${startAt}`,
         dayEntryId: day.id,
         type: guessType(startAt, endAt),
         startAt,

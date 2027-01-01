@@ -11,8 +11,8 @@ web
 
 ## Users
 
-One person: Lasse, who logs their own sleep and waking hours on a phone. A computer is used now and
-then, mostly to look back. *(assumed)*
+Lasse, who logs their own sleep and waking hours on a phone. A computer is used now and
+then, mostly to look back. *(assumed)* Others can use it too, each with a log of their own (Lasse, 2027-01-01).
 
 The two hardest moments shape the product *(assumed)*:
 
@@ -43,12 +43,12 @@ Sleep trackers score the night. Wake Well scores the day after, and reads the ni
 ## Capabilities and Constraints
 
 - Logs night sleep, naps, wake blocks with activity, alertness and clarity (1–10), and a day summary.
-- The log lives only in the browser (`localStorage`, key `sleep-logger-data`). There is no server copy.
-  Existing logs and version 1.0 exports must keep working.
+- The log is saved on the home lab's server, one per person, with a copy in each browser (`localStorage`,
+  key `sleep-logger-data`) that works offline. Existing logs and version 1.0 exports must keep working.
+- People are told apart by their Tailscale login. Nobody can see someone else's log in the app.
 - Exports JSON, Markdown and CSV. Imports JSON.
 - A web page cannot remind anyone at a set time without a push server. Reminders are out of scope.
 - No sleep detection, no wearables, no medical claims.
-- Undecided: whether the log should ever sync between devices.
 
 ## Brand Commitments
 
@@ -66,7 +66,7 @@ labelled as examples.
 2. **Ask for less.** One question at a time. Anything the app can work out, it never asks for.
 3. **The day is the result.** Alert hours lead; sleep explains them.
 4. **Say how sure it is.** Show how many days a finding rests on, and say nothing when there are too few.
-5. **The log belongs to Lasse.** Never lose, move or silently change an entry.
+5. **The log belongs to the one who wrote it.** Never lose, move or silently change an entry.
 
 ## Accessibility & Inclusion
 
