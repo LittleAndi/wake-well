@@ -154,7 +154,8 @@ export default function Days() {
         <p className="soft">Brighter means more alert. Striped is sleep. Tap a day to change it.</p>
         <div className="field spaced">
           <label htmlFor="go-to">Go to a date</label>
-          <input id="go-to" type="date" max={today} onChange={(e) => goTo(e.target.value)} />
+          {/* Starts on today, since iOS shows an empty field as an empty box */}
+          <input id="go-to" type="date" defaultValue={today} max={today} onChange={(e) => goTo(e.target.value)} />
         </div>
       </section>
 
@@ -170,7 +171,7 @@ export default function Days() {
               <small>
                 {[
                   sleep && `Slept ${formatDuration(Math.round(sleep))} a day`,
-                  alert && `alertness ${alert.toFixed(1)}`,
+                  alert && `${sleep ? 'alertness' : 'Alertness'} ${alert.toFixed(1)}`,
                   clarity && `clarity ${clarity.toFixed(1)}`,
                 ].filter(Boolean).join(', ') || 'Nothing logged'}
               </small>

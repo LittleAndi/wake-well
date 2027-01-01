@@ -30,6 +30,11 @@ describe('Now', () => {
     expect(entries()).toEqual([]);
   });
 
+  it('never shows an empty date field, which iOS draws as an empty box', () => {
+    open('/days');
+    expect(screen.getByLabelText('Go to a date')).not.toHaveValue('');
+  });
+
   it('adds activity and clarity to the check-in just made', () => {
     open();
     fireEvent.click(alertness().getByText('8'));

@@ -86,7 +86,8 @@ export const LogFile = () => {
       <h2>Your log</h2>
       <Saved />
       {exported && <p className="soft">All of it was last exported as JSON on {formatDate(toLocalDate(exported))}.</p>}
-      <div className="chips" role="group" aria-label="What to export">
+      <p className="spaced" id={`${id}w`}>What to export</p>
+      <div className="chips" role="group" aria-labelledby={`${id}w`}>
         <button aria-pressed={all} onClick={() => setAll(true)}>Everything</button>
         <button aria-pressed={!all} onClick={() => setAll(false)}>Some days</button>
       </div>
