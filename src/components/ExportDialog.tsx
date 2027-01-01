@@ -112,7 +112,7 @@ export function ExportDialog() {
                     mode="single"
                     selected={fromDate}
                     onSelect={setFromDate}
-                    initialFocus
+                    autoFocus
                     className={cn("p-3 pointer-events-auto")}
                   />
                 </PopoverContent>
@@ -133,7 +133,7 @@ export function ExportDialog() {
                     mode="single"
                     selected={toDate}
                     onSelect={setToDate}
-                    initialFocus
+                    autoFocus
                     className={cn("p-3 pointer-events-auto")}
                   />
                 </PopoverContent>

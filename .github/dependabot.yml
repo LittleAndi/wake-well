@@ -15,7 +15,7 @@ updates:
     schedule:
       interval: "weekly"
     ignore:
-      # Stay on Node 24, which has long-term support.
+      # Stay on Node 26, which has long-term support.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
       # Stay on nginx's stable versions, which have an even minor number. The step from 1.30 to the next
