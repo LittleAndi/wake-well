@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { TimeInput } from './TimeInput';
 import { generateId } from '@/lib/storage';
+import { spanEndingOn, toTimeInput } from '@/lib/time';
 import { Moon, Sun, Plus, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -50,15 +51,15 @@ export function SleepForm({ dayEntryId, date, onSave, onCancel, initialData }: S
 
   const [type, setType] = useState<SleepType>(initialData?.type || 'night');
   const [bedtime, setBedtime] = useState(
-    initialData?.startAt?.split('T')[1]?.slice(0, 5) || 
+    toTimeInput(initialData?.startAt) || 
     (initialData?.type === 'nap' ? subtractHours(defaultWakeTime, 0.5) : defaultNightBedtime)
   );
   const [wakeTime, setWakeTime] = useState(
-    initialData?.endAt?.split('T')[1]?.slice(0, 5) || 
+    toTimeInput(initialData?.endAt) || 
     (initialData?.type === 'nap' ? defaultWakeTime : defaultWakeTime)
   );
   const [estimatedSleep, setEstimatedSleep] = useState<string>(
-    initialData?.estimatedSleepMinutes ? String(Math.floor(initialData.estimatedSleepMinutes / 60)) : ''
+    initialData?.estimatedSleepMinutes ? String(initialData.estimatedSleepMinutes / 60) : ''
   );
   const [awakenings, setAwakenings] = useState<string>(
     initialData?.awakeningsCount?.toString() || ''
@@ -81,33 +82,16 @@ export function SleepForm({ dayEntryId, date, onSave, onCancel, initialData }: S
   };
 
   const handleSave = () => {
-    const [startHour, startMin] = bedtime.split(':').map(Number);
-    const [endHour, endMin] = wakeTime.split(':').map(Number);
-    
-    const startAt = new Date(date + 'T00:00:00');
-    const endAt = new Date(date + 'T00:00:00');
-    
-    if (type === 'night') {
-      // For night sleep, if bedtime is later than wake time (e.g., 23:00 -> 07:00),
-      // the bedtime is on the previous day
-      if (startHour > endHour || (startHour === endHour && startMin > endMin)) {
-        startAt.setDate(startAt.getDate() - 1);
-      }
-    }
-    
-    startAt.setHours(startHour, startMin, 0, 0);
-    endAt.setHours(endHour, endMin, 0, 0);
-
-    const timeInBedMinutes = Math.round((endAt.getTime() - startAt.getTime()) / (1000 * 60));
+    const { startAt, endAt } = spanEndingOn(date, bedtime, wakeTime);
 
     const episode: SleepEpisode = {
       id: initialData?.id || generateId(),
       dayEntryId,
       type,
-      startAt: startAt.toISOString(),
-      endAt: endAt.toISOString(),
-      timeInBedMinutes: timeInBedMinutes > 0 ? timeInBedMinutes : timeInBedMinutes + 24 * 60,
-      estimatedSleepMinutes: estimatedSleep ? parseInt(estimatedSleep) * 60 : undefined,
+      startAt,
+      endAt,
+      timeInBedMinutes: Math.round((Date.parse(endAt) - Date.parse(startAt)) / 60000),
+      estimatedSleepMinutes: estimatedSleep ? Math.round(parseFloat(estimatedSleep) * 60) : undefined,
       awakeningsCount: awakenings ? parseInt(awakenings) : undefined,
       notes: notes || undefined,
     };

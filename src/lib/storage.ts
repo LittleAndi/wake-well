@@ -1,4 +1,5 @@
 import { DayEntry, SleepEpisode, WakeBlock } from '@/types/sleep';
+import { toLocalDate } from './time';
 
 const STORAGE_KEY = 'sleep-logger-data';
 
@@ -79,7 +80,7 @@ export const formatDateForDisplay = (date: string): string => {
 };
 
 export const getToday = (): string => {
-  return new Date().toISOString().split('T')[0];
+  return toLocalDate(new Date());
 };
 
 export const calculateDuration = (startAt: string, endAt: string): number => {

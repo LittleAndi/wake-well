@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { DayEntry, SleepEpisode, WakeBlock } from '@/types/sleep';
 import { Header } from '@/components/Header';
 import { Navigation } from '@/components/Navigation';
@@ -116,6 +116,23 @@ export default function Today() {
 
   const isToday = currentDate === getToday();
 
+  // A page left open past midnight moves on to the new day, unless something is being filled in
+  const shownToday = useRef(getToday());
+  useEffect(() => {
+    const followDate = () => {
+      const today = getToday();
+      if (today === shownToday.current || formState !== 'none') return;
+      if (currentDate === shownToday.current) setDate(today);
+      shownToday.current = today;
+    };
+    const timer = setInterval(followDate, 30_000);
+    document.addEventListener('visibilitychange', followDate);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', followDate);
+    };
+  }, [currentDate, formState, setDate]);
+
   return (
     <div className="min-h-screen bg-background pb-24">
       <Header 
@@ -230,7 +247,7 @@ export default function Today() {
 
             {/* Summary */}
             {(entry.sleepEpisodes.length > 0 || entry.wakeBlocks.length > 0) && (
-              <DaySummary entry={entry} onSave={handleSaveSummary} />
+              <DaySummary key={entry.date} entry={entry} onSave={handleSaveSummary} />
             )}
           </>
         )}

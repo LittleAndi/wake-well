@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { TimeInput } from './TimeInput';
 import { RatingSlider } from './RatingSlider';
 import { generateId } from '@/lib/storage';
+import { spanStartingOn, toTimeInput } from '@/lib/time';
 import { Brain, Zap, Plus, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -36,8 +37,8 @@ const addHours = (time: string, hours: number): string => {
 
 export function WakeBlockForm({ dayEntryId, date, onSave, onCancel, initialData, defaultStartTime }: WakeBlockFormProps) {
   const now = getCurrentTime();
-  const defaultStart = initialData?.startAt?.split('T')[1]?.slice(0, 5) || defaultStartTime || now;
-  const defaultEnd = initialData?.endAt?.split('T')[1]?.slice(0, 5) || addHours(defaultStart, 3);
+  const defaultStart = toTimeInput(initialData?.startAt) || defaultStartTime || now;
+  const defaultEnd = toTimeInput(initialData?.endAt) || addHours(defaultStart, 3);
 
   const [startTime, setStartTime] = useState(defaultStart);
   const [endTime, setEndTime] = useState(defaultEnd);
@@ -48,25 +49,13 @@ export function WakeBlockForm({ dayEntryId, date, onSave, onCancel, initialData,
   const [notes, setNotes] = useState(initialData?.notes || '');
 
   const handleSave = () => {
-    const [startHour, startMin] = startTime.split(':').map(Number);
-    const [endHour, endMin] = endTime.split(':').map(Number);
-    
-    const startAt = new Date(date + 'T00:00:00');
-    const endAt = new Date(date + 'T00:00:00');
-    
-    // If end time is before start time, the block crosses midnight
-    if (endHour < startHour || (endHour === startHour && endMin < startMin)) {
-      endAt.setDate(endAt.getDate() + 1);
-    }
-    
-    startAt.setHours(startHour, startMin, 0, 0);
-    endAt.setHours(endHour, endMin, 0, 0);
+    const { startAt, endAt } = spanStartingOn(date, startTime, endTime);
 
     const block: WakeBlock = {
       id: initialData?.id || generateId(),
       dayEntryId,
-      startAt: startAt.toISOString(),
-      endAt: endAt.toISOString(),
+      startAt,
+      endAt,
       activityCategory: category,
       activityLabel: activityLabel || undefined,
       alertness,
