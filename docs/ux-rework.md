@@ -68,6 +68,8 @@ a strip of colour that gets brighter as you get more alert.
 | **Days** | Looking back and correcting | Tap a day, change or add an entry |
 | **Patterns** | Tuning | Read the finding, try one change for 7 nights |
 
+![Six phone screens: record alertness, go to sleep, wake up, days, patterns and a trial. All entries are made-up examples.](ux-rework.png)
+
 **How recording works**
 
 - *Alertness:* one tap on a number saves it with the current time. An activity can be added after, and
