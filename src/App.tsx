@@ -5,6 +5,7 @@ import { useLog } from '@/lib/store';
 import { useDark } from '@/lib/useDark';
 import Days from '@/pages/Days';
 import Now from '@/pages/Now';
+import Patterns from '@/pages/Patterns';
 
 export const Shell = () => {
   const dark = useDark();
@@ -20,6 +21,7 @@ export const Shell = () => {
       <Routes>
         <Route path="/" element={<Now />} />
         <Route path="/days" element={<Days />} />
+        <Route path="/patterns" element={<Patterns />} />
         {/* Includes /timeline and /week, which Days replaced */}
         <Route path="*" element={<Navigate to="/days" replace />} />
       </Routes>
@@ -27,6 +29,7 @@ export const Shell = () => {
         <nav className="tabs" aria-label="Main">
           <NavLink to="/" end>Now</NavLink>
           <NavLink to="/days">Days</NavLink>
+          <NavLink to="/patterns">Patterns</NavLink>
         </nav>
       )}
       <Toast />

@@ -1,7 +1,8 @@
 # Wake Well
 
 A log for sleep and alertness, made to find your most alert hours. One tap records how alert you are, when
-you go to sleep and when you wake. Built with React, TypeScript and Vite.
+you go to sleep and when you wake. Patterns shows what your alert days have in common, and lets you try one
+change for seven nights. Built with React, TypeScript and Vite.
 
 **The log is stored only in your browser** (`localStorage`), and each browser has its own. There is no
 server that keeps or backs it up. Use Export / Import in the app to save a copy as JSON, or to move the

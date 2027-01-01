@@ -1,4 +1,4 @@
-import { DayEntry } from '@/types/sleep';
+import { DayEntry, Trial } from '@/types/sleep';
 import { toLocalDate } from './time';
 
 export const STORAGE_KEY = 'sleep-logger-data';
@@ -10,6 +10,7 @@ export interface StorageData {
   };
   /** Set while asleep: waking turns it into a sleep entry */
   activeSleep?: { startedAt: string };
+  trials?: Trial[];
 }
 
 const emptyLog = (): StorageData => ({

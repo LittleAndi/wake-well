@@ -5,7 +5,7 @@ import { Toast } from '@/components/Toast';
 import { exportToJSON } from '@/lib/export';
 import { importEntries, parseExport } from '@/lib/import';
 import { getAllEntries, getStorageData, saveStorageData } from '@/lib/storage';
-import { DayEntry } from '@/types/sleep';
+import { DayEntry, Trial } from '@/types/sleep';
 
 const day = (date: string, updatedAt = `${date}T20:00:00.000Z`, more: Partial<DayEntry> = {}): DayEntry => ({
   id: `day-${date}`,
@@ -37,8 +37,8 @@ const fullDay = day('2026-01-20', undefined, {
 });
 
 /** Imports into the saved log, and gives back what was counted. */
-const load = (days: DayEntry[]) => {
-  const { log, ...count } = importEntries(getStorageData(), days);
+const load = (read: DayEntry[] | ReturnType<typeof parseExport>) => {
+  const { log, ...count } = importEntries(getStorageData(), Array.isArray(read) ? { days: read, trials: [] } : read);
   saveStorageData(log);
   return count;
 };
@@ -73,6 +73,15 @@ describe('import', () => {
     expect(getStorageData().preferences.timezone).toBe('Europe/Stockholm');
   });
 
+  it('brings trials along, and keeps the end of one that has ended', () => {
+    const running: Trial = { id: 't1', kind: 'bedtime', time: '23:00', startsOn: '2026-01-20' };
+    const ended: Trial = { ...running, ended: { on: '2026-01-27', kept: true } };
+    load(parseExport(exportToJSON([fullDay], [ended])));
+    expect(getStorageData().trials).toEqual([ended]);
+    load(parseExport(exportToJSON([fullDay], [running])));
+    expect(getStorageData().trials).toEqual([ended]);
+  });
+
   it('still reads version 1.0, which has no check-ins', () => {
     const { checkIns: _, ...old } = fullDay;
     load(parseExport(JSON.stringify({ version: '1.0', days: [old] })));
@@ -81,7 +90,7 @@ describe('import', () => {
 
   it('accepts an optional number that was exported as null', () => {
     const file = exportToJSON([{ ...fullDay, sleepEpisodes: [{ ...fullDay.sleepEpisodes[0], awakeningsCount: NaN }] }]);
-    expect(parseExport(file)).toHaveLength(1);
+    expect(parseExport(file).days).toHaveLength(1);
   });
 
   it.each([

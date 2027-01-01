@@ -1,15 +1,16 @@
 import { ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 import { downloadFile, exportToCSV, exportToJSON, exportToMarkdown } from '@/lib/export';
 import { importEntries, parseExport } from '@/lib/import';
-import { getAllEntries, getEntriesInRange, getToday } from '@/lib/storage';
+import { getAllEntries, getEntriesInRange, getStorageData, getToday } from '@/lib/storage';
 import { change, say } from '@/lib/store';
 import { addDays, formatDate, toLocalDate } from '@/lib/time';
+import { DayEntry } from '@/types/sleep';
 
 const LAST_EXPORT = 'wake-well-last-export';
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 const FORMATS = {
-  JSON: { write: exportToJSON, end: 'json', type: 'application/json' },
+  JSON: { write: (days: DayEntry[], all: boolean) => exportToJSON(days, all ? getStorageData().trials : []), end: 'json', type: 'application/json' },
   Markdown: { write: exportToMarkdown, end: 'md', type: 'text/markdown' },
   CSV: { write: exportToCSV, end: 'csv', type: 'text/csv' },
 };
@@ -32,7 +33,7 @@ export const LogFile = () => {
     const entries = all ? getAllEntries() : getEntriesInRange(from, to);
     if (!entries.length) return say({ text: all ? 'The log is empty.' : 'Nothing is logged on those days.', error: true });
     const { write, end, type } = FORMATS[format];
-    downloadFile(write(entries), `wake-well-${getToday()}.${end}`, type);
+    downloadFile(write(entries, all), `wake-well-${getToday()}.${end}`, type);
     if (all && format === 'JSON') {
       const at = new Date().toISOString();
       localStorage.setItem(LAST_EXPORT, at);

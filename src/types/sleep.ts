@@ -92,3 +92,17 @@ export const ACTIVITY_CATEGORIES: { value: ActivityCategory; label: string }[] =
   { value: 'gaming', label: 'Gaming' },
   { value: 'other', label: 'Other' },
 ];
+
+export type TrialKind = 'bedtime' | 'wake' | 'nap';
+
+/** One change, tried for seven nights. */
+export interface Trial {
+  id: string;
+  kind: TrialKind;
+  /** The goal as HH:MM. Not used for naps. */
+  time?: string;
+  /** The day after the first night */
+  startsOn: string;
+  /** Set when it was ended, by hand or after the seven nights */
+  ended?: { on: string; kept: boolean };
+}

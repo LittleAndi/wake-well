@@ -1,13 +1,14 @@
-import { DayEntry, ACTIVITY_CATEGORIES } from '@/types/sleep';
+import { DayEntry, Trial, ACTIVITY_CATEGORIES } from '@/types/sleep';
 import { formatDuration, calculateDuration } from './storage';
 import { toTimeInput as formatTime } from './time';
 
-export const exportToJSON = (entries: DayEntry[]): string => {
+export const exportToJSON = (entries: DayEntry[], trials: Trial[] = []): string => {
   const exportData = {
     version: '1.1',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     exportedAt: new Date().toISOString(),
     days: entries,
+    ...(trials.length ? { trials } : {}),
   };
   return JSON.stringify(exportData, null, 2);
 };

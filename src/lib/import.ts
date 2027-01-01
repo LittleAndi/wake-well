@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ACTIVITY_CATEGORIES, ActivityCategory, DayEntry } from '@/types/sleep';
+import { ACTIVITY_CATEGORIES, ActivityCategory, DayEntry, Trial } from '@/types/sleep';
 import { StorageData } from './storage';
 
 // Loose objects keep fields this version doesn't know about, so nothing is lost on the way.
@@ -63,7 +63,15 @@ const dayEntry = z.looseObject({
   updatedAt: time,
 });
 
-const exportFile = z.looseObject({ version: z.enum(['1.0', '1.1']), days: z.array(dayEntry) });
+const trial = z.looseObject({
+  id: z.string().min(1),
+  kind: z.enum(['bedtime', 'wake', 'nap']),
+  time: z.string().regex(/^\d\d:\d\d$/).nullish(),
+  startsOn: z.iso.date(),
+  ended: z.looseObject({ on: z.iso.date(), kept: z.boolean() }).nullish(),
+});
+
+const exportFile = z.looseObject({ version: z.enum(['1.0', '1.1']), days: z.array(dayEntry), trials: z.array(trial).optional() });
 
 export interface ImportResult {
   log: StorageData;
@@ -73,7 +81,7 @@ export interface ImportResult {
 }
 
 /** Reads a file made by exportToJSON. Throws an error with a readable message if anything is wrong. */
-export const parseExport = (text: string): DayEntry[] => {
+export const parseExport = (text: string): { days: DayEntry[]; trials: Trial[] } => {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -89,11 +97,11 @@ export const parseExport = (text: string): DayEntry[] => {
         : 'This is not a JSON export from this app.',
     );
   }
-  return result.data.days as DayEntry[];
+  return { days: result.data.days as DayEntry[], trials: (result.data.trials ?? []) as Trial[] };
 };
 
-/** Adds days to the log. When a day exists in both places, the one changed last is kept whole. */
-export const importEntries = (log: StorageData, days: DayEntry[]): ImportResult => {
+/** Adds days and trials to the log. When a day exists in both places, the one changed last is kept whole. */
+export const importEntries = (log: StorageData, { days, trials }: { days: DayEntry[]; trials: Trial[] }): ImportResult => {
   const byDate = new Map(log.entries.map((e) => [e.date, e]));
   const count = { added: 0, updated: 0, unchanged: 0 };
 
@@ -106,5 +114,13 @@ export const importEntries = (log: StorageData, days: DayEntry[]): ImportResult 
     byDate.set(day.date, day);
     count[existing ? 'updated' : 'added']++;
   }
-  return { ...count, log: { ...log, entries: [...byDate.values()] } };
+
+  const known = new Map((log.trials ?? []).map((t) => [t.id, t]));
+  // The same trial, ended in one place, has ended
+  for (const t of trials) if (!known.get(t.id)?.ended) known.set(t.id, t);
+  // Only one can be under way
+  const running = [...known.values()].filter((t) => !t.ended).sort((a, b) => b.startsOn.localeCompare(a.startsOn));
+  const merged = [...known.values()].filter((t) => t.ended || t === running[0]);
+
+  return { ...count, log: { ...log, entries: [...byDate.values()], ...(merged.length ? { trials: merged } : {}) } };
 };

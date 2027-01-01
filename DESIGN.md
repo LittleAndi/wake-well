@@ -47,6 +47,7 @@ typography:
     fontFamily: "Schibsted Grotesk Variable, system-ui, sans-serif"
     fontSize: "0.875rem"
 rounded:
+  bar: "4px"
   swatch: "6px"
   button: "10px"
   panel: "12px"
@@ -99,6 +100,7 @@ Flat. Fills and hairlines separate things. No shadows, blur or gradients, apart 
 
 - **Scale:** ten buttons of at least 60 px in two rows. Nothing is chosen until someone chooses.
 - **Strip:** a day. Check-ins colour the time until the next one, for at most 2.5 hours.
+- **Columns and bars:** ratings on a fixed 0 to 10 axis, never stretched to fit text. Hours without enough ratings stay as gaps, and every average says how many days it rests on.
 - **Chips:** optional answers and small actions, at least 44 px high.
 - **Editor:** opens in place, in the list. No dialogs.
 - **Message:** says what was saved, with Undo. Errors say what to change, and stay longer.

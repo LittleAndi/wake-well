@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { DayStrip } from '@/components/DayStrip';
 import { EntryEditor } from '@/components/EntryEditor';
 import { Scale } from '@/components/Scale';
 import {
   allSleeps, cancelSleep, checkInNow, dayOf, findDay, lastSleep, latestCheckIn, retime, saveEntry, startSleep, wakeUp,
 } from '@/lib/log';
+import { activeTrial, goalText, trialDays } from '@/lib/patterns';
 import { scaleStyle } from '@/lib/scale';
 import { calculateDuration, formatDuration, generateId } from '@/lib/storage';
 import { change, useLog, useNow } from '@/lib/store';
@@ -104,6 +106,20 @@ const AfterCheckIn = ({ item, day }: { item: CheckIn; day: string }) => {
   );
 };
 
+const TrialGoal = ({ today }: { today: string }) => {
+  const log = useLog();
+  const trial = activeTrial(log);
+  if (!trial) return null;
+  const dates = trialDays(trial);
+  const next = dates.indexOf(addDays(today, 1)) + 1;
+  return (
+    <section>
+      <h2>{next ? goalText(trial) : 'Your trial is done'}</h2>
+      <p className="soft">{next ? `Night ${next} of ${dates.length}. ` : ''}<Link to="/patterns">See how it goes</Link></p>
+    </section>
+  );
+};
+
 export default function Now() {
   const log = useLog();
   const now = useNow();
@@ -166,6 +182,7 @@ export default function Now() {
             sleeps={allSleeps(log).filter((s) => toLocalDate(s.endAt) >= addDays(today, -1))}
           />
         </section>
+        <TrialGoal today={today} />
       </main>
       <div className="action">
         <button className="primary" onClick={() => change((l) => startSleep(l))}>Going to sleep</button>
