@@ -3,7 +3,6 @@
 !package-lock.json
 !index.html
 !vite.config.ts
-!tailwind.config.ts
 !tsconfig*.json
 !public
 !src

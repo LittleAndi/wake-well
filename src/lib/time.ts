@@ -34,3 +34,18 @@ export const spanStartingOn = (date: string, start: string, end: string) => ({
   startAt: atLocal(date, start).toISOString(),
   endAt: atLocal(date, end, end < start ? 1 : 0).toISOString(),
 });
+
+export const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+
+/** Moves a YYYY-MM-DD date by whole days. */
+export const addDays = (date: string, days: number): string => toLocalDate(atLocal(date, '12:00', days));
+
+/** The Monday of the week a date is in. */
+export const mondayOf = (date: string): string => addDays(date, -((atLocal(date, '12:00').getDay() + 6) % 7));
+
+export const formatDate = (date: string, style: 'long' | 'short' = 'long'): string =>
+  atLocal(date, '12:00').toLocaleDateString(
+    'en-GB',
+    style === 'long' ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' },
+  );

@@ -1,12 +1,14 @@
-import { DayEntry, ACTIVITY_CATEGORIES } from '@/types/sleep';
-import { formatDuration, formatTime, calculateDuration } from './storage';
+import { DayEntry, Trial, ACTIVITY_CATEGORIES } from '@/types/sleep';
+import { formatDuration, calculateDuration } from './storage';
+import { toTimeInput as formatTime } from './time';
 
-export const exportToJSON = (entries: DayEntry[]): string => {
+export const exportToJSON = (entries: DayEntry[], trials: Trial[] = []): string => {
   const exportData = {
-    version: '1.0',
+    version: '1.1',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     exportedAt: new Date().toISOString(),
     days: entries,
+    ...(trials.length ? { trials } : {}),
   };
   return JSON.stringify(exportData, null, 2);
 };
@@ -21,7 +23,7 @@ export const exportToMarkdown = (entries: DayEntry[]): string => {
       md += `### Sleep\n\n`;
       for (const sleep of entry.sleepEpisodes) {
         const duration = calculateDuration(sleep.startAt, sleep.endAt);
-        md += `- **${sleep.type === 'night' ? '🌙 Night Sleep' : '😴 Nap'}**: ${formatTime(sleep.startAt)} - ${formatTime(sleep.endAt)} (${formatDuration(duration)})\n`;
+        md += `- **${sleep.type === 'night' ? 'Night sleep' : 'Nap'}**: ${formatTime(sleep.startAt)} - ${formatTime(sleep.endAt)} (${formatDuration(duration)})\n`;
         if (sleep.estimatedSleepMinutes) {
           md += `  - Estimated sleep: ${formatDuration(sleep.estimatedSleepMinutes)}\n`;
         }
@@ -41,7 +43,7 @@ export const exportToMarkdown = (entries: DayEntry[]): string => {
         const duration = calculateDuration(block.startAt, block.endAt);
         const category = ACTIVITY_CATEGORIES.find(c => c.value === block.activityCategory);
         md += `- **${formatTime(block.startAt)} - ${formatTime(block.endAt)}** (${formatDuration(duration)})\n`;
-        md += `  - Activity: ${category?.emoji} ${category?.label || block.activityCategory}${block.activityLabel ? ` - ${block.activityLabel}` : ''}\n`;
+        md += `  - Activity: ${category?.label || block.activityCategory}${block.activityLabel ? ` - ${block.activityLabel}` : ''}\n`;
         md += `  - Alertness: ${block.alertness}/10 | Mental Clarity: ${block.mentalClarity}/10\n`;
         if (block.notes) {
           md += `  - Notes: ${block.notes}\n`;
@@ -50,9 +52,23 @@ export const exportToMarkdown = (entries: DayEntry[]): string => {
       md += '\n';
     }
 
-    if (entry.overallDayQuality) {
+    if (entry.checkIns?.length) {
+      md += `### Check-ins\n\n`;
+      for (const c of [...entry.checkIns].sort((a, b) => a.at.localeCompare(b.at))) {
+        const activity = [ACTIVITY_CATEGORIES.find(a => a.value === c.activityCategory)?.label, c.activityLabel].filter(Boolean).join(' - ');
+        md += `- **${formatTime(c.at)}**: Alertness ${c.alertness}/10${c.mentalClarity ? `, mental clarity ${c.mentalClarity}/10` : ''}${activity ? `, ${activity}` : ''}\n`;
+        if (c.notes) {
+          md += `  - Notes: ${c.notes}\n`;
+        }
+      }
+      md += '\n';
+    }
+
+    if (entry.overallDayQuality || entry.energyProfile || entry.peak || entry.dip || entry.freeComment) {
       md += `### Summary\n\n`;
-      md += `- **Day Quality**: ${entry.overallDayQuality}/10\n`;
+      if (entry.overallDayQuality) {
+        md += `- **Day Quality**: ${entry.overallDayQuality}/10\n`;
+      }
       if (entry.energyProfile) {
         md += `- **Energy Profile**: ${entry.energyProfile}\n`;
       }
@@ -115,6 +131,12 @@ export const exportToCSV = (entries: DayEntry[]): string => {
         block.alertness.toString(),
         block.mentalClarity.toString(),
         block.notes || '',
+      ]);
+    }
+
+    for (const c of entry.checkIns ?? []) {
+      rows.push([
+        entry.date, 'check-in', formatTime(c.at), '', '', c.activityCategory ?? '', c.alertness.toString(), c.mentalClarity?.toString() ?? '', c.notes || '',
       ]);
     }
   }
