@@ -1,0 +1,98 @@
+name: Images
+
+# Builds the image for the home lab and tests it with the files in deploy/k8s/ in a small cluster.
+# On main it then publishes the image, and deploy/k8s/ as a signed artifact, which Flux in the home
+# lab follows (homelab ADR-0018). Pull requests publish nothing.
+#
+# The cluster only trusts signatures made by this file on refs/heads/main. Renaming the file or the
+# branch stops deploys until clusters/homelab/tenants/wake-well.yaml in the homelab repo is changed.
+# Actions are locked to a commit, so that a moved tag can't run new code with the right to sign.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package*.json"
+      - "tsconfig*.json"
+      - "tailwind.config.ts"
+      - "vite.config.ts"
+      - "deploy/**"
+      - "!deploy/README.md"
+      - ".github/workflows/images.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time on main, so that an older version is never published after a newer one.
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: docker build -t wake-well:test -f deploy/web/Dockerfile .
+      - name: Check that the files for the cluster can be read
+        run: kubectl kustomize deploy/k8s > /dev/null
+      - name: Test the files in a small cluster
+        run: deploy/test/run.sh
+
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # signing with cosign, without a key of our own
+    env:
+      IMAGE: ghcr.io/littleandi/wake-well
+      ARTIFACT: oci://ghcr.io/littleandi/wake-well-deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
+        with:
+          version: 2.10.2
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish the image
+        run: |
+          tag="sha-${GITHUB_SHA::7}"
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:$tag" -f deploy/web/Dockerfile .
+          docker push "$IMAGE:$tag"
+
+      - name: Publish and sign the files for the cluster
+        run: |
+          set -euo pipefail
+          tag="sha-${GITHUB_SHA::7}"
+          (cd deploy/k8s && kustomize edit set image "$IMAGE:$tag")
+          kubectl kustomize deploy/k8s | grep -F "image: $IMAGE:$tag"
+          ref=$(flux push artifact "$ARTIFACT:$tag" \
+            --path=deploy/k8s \
+            --source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --revision="$GITHUB_REF_NAME@sha1:$GITHUB_SHA" \
+            --annotations="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --output=json | jq -r '.repository + "@" + .digest')
+          cosign sign --yes "$ref"
+          # The cluster follows main, so that tag only moves once the signature exists
+          flux tag artifact "$ARTIFACT:$tag" --tag main
+          echo "Published $ref as $tag and main" >> "$GITHUB_STEP_SUMMARY"
