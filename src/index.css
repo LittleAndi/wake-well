@@ -92,6 +92,9 @@ textarea { resize: vertical; }
 
 .strip { position: relative; height: 44px; margin-top: 12px; border-radius: 4px; background: var(--fill); overflow: hidden; }
 .strip span { position: absolute; inset-block: 0; padding: 3px 0 0 4px; overflow: hidden; border-left: 1px solid var(--ground); font-size: 0.8125rem; font-weight: 600; }
+/* A number that does not fit wraps to a second line, out of sight, rather than being cut in half */
+.strip span { display: flex; flex-wrap: wrap; align-content: flex-start; white-space: nowrap; }
+.strip span::before { content: ""; height: 100%; }
 .stripes { background: repeating-linear-gradient(135deg, var(--soft) 0 1.5px, transparent 1.5px 6px); }
 .ticks { position: relative; height: 20px; color: var(--soft); }
 .ticks span { position: absolute; transform: translateX(-50%); }
