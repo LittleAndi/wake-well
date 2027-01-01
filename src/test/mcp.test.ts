@@ -76,7 +76,10 @@ describe('the tools, against the real server', () => {
   const call = async (address: string | undefined, name: string, args = {}) => {
     const [client, server] = InMemoryTransport.createLinkedPair();
     const answers = new Map<unknown, (message: Message) => void>();
-    client.onmessage = (message) => answers.get((message as Message).id)?.(message as Message);
+    client.onmessage = (received) => {
+      const message = received as unknown as Message;
+      answers.get(message.id)?.(message);
+    };
     const mcp = createMcp(address);
     await mcp.connect(server);
     await client.start();
