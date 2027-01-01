@@ -2,6 +2,8 @@ import { DayEntry, Trial } from '@/types/sleep';
 import { toLocalDate } from './time';
 
 export const STORAGE_KEY = 'sleep-logger-data';
+/** What the server had last, see sync.ts */
+export const BASE_KEY = 'wake-well-synced';
 
 export interface StorageData {
   entries: DayEntry[];
@@ -13,7 +15,7 @@ export interface StorageData {
   trials?: Trial[];
 }
 
-const emptyLog = (): StorageData => ({
+export const emptyLog = (): StorageData => ({
   entries: [],
   preferences: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
 });
@@ -30,6 +32,8 @@ export const parseStorageData = (raw: string | null): StorageData => {
     console.error('The saved log could not be read. A copy is kept.');
     localStorage.setItem(`${STORAGE_KEY}-unreadable`, raw);
   }
+  // An empty log must not look like one where everything was deleted, since that would reach the server
+  localStorage.removeItem(BASE_KEY);
   return emptyLog();
 };
 

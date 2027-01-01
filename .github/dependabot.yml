@@ -11,7 +11,7 @@ updates:
 
   # The images are locked to a digest, so that a build is the same until an update is merged.
   - package-ecosystem: "docker"
-    directory: "/deploy/web"
+    directories: ["/deploy/web", "/deploy/api"]
     schedule:
       interval: "weekly"
     ignore:

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ACTIVITY_CATEGORIES, ActivityCategory, DayEntry, Trial } from '@/types/sleep';
+import { oneRunning } from './merge';
 import { StorageData } from './storage';
 
 // Loose objects keep fields this version doesn't know about, so nothing is lost on the way.
@@ -118,9 +119,7 @@ export const importEntries = (log: StorageData, { days, trials }: { days: DayEnt
   const known = new Map((log.trials ?? []).map((t) => [t.id, t]));
   // The same trial, ended in one place, has ended
   for (const t of trials) if (!known.get(t.id)?.ended) known.set(t.id, t);
-  // Only one can be under way
-  const running = [...known.values()].filter((t) => !t.ended).sort((a, b) => b.startsOn.localeCompare(a.startsOn));
-  const merged = [...known.values()].filter((t) => t.ended || t === running[0]);
+  const merged = oneRunning([...known.values()]);
 
   return { ...count, log: { ...log, entries: [...byDate.values()], ...(merged.length ? { trials: merged } : {}) } };
 };

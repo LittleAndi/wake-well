@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { LogError } from './log';
-import { parseStorageData, saveStorageData, StorageData, STORAGE_KEY } from './storage';
+import { emptyLog, parseStorageData, saveStorageData, StorageData, STORAGE_KEY } from './storage';
 
-// The log as React sees it. localStorage stays the only copy, so several tabs agree.
+// The log as React sees it. It is always read from localStorage, so several tabs agree. sync.ts copies it
+// to and from the server.
 
 let raw: string | null | undefined;
 let data: StorageData;
@@ -17,6 +18,13 @@ export const getLog = (): StorageData => {
   }
   return data;
 };
+
+/** Tells React that the log was replaced. */
+export const changed = notify;
+
+const onChange = new Set<() => void>();
+/** Calls back after every change made here, but not for what came from the server. */
+export const onLog = (listener: () => void) => void onChange.add(listener);
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -62,11 +70,14 @@ export const change = (edit: (log: StorageData) => StorageData, done?: string): 
       say({ text: 'The log has changed since then, so this can’t be undone. Change it in Days.', error: true });
       return;
     }
-    if (before === null) localStorage.removeItem(STORAGE_KEY);
+    // Not removed when there was nothing, since a log that is gone is fetched from the server again
+    if (before === null) saveStorageData(emptyLog());
     else localStorage.setItem(STORAGE_KEY, before);
     say(null);
+    onChange.forEach((l) => l());
   };
   say(done ? { text: done, undo } : null);
+  onChange.forEach((l) => l());
   return true;
 };
 

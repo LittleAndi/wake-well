@@ -1,10 +1,29 @@
-# nginx with the built web app. No volume and no secrets: the sleep log stays in the browser.
+# One small file per person with their sleep log. It is on the home lab's mirrored disks, which take
+# snapshots and have a copy outside the house (homelab ADR-0011). So no separate backup runs here.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: logs
+  annotations:
+    # A mistake in these files must never delete the logs
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  storageClassName: nfs-client
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+# nginx with the built web app, and a small API that keeps the sleep logs. No secrets: Tailscale says
+# who is asking.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: wake-well
 spec:
+  # Exactly one. The API checks and saves in one go, which two at the same time can't.
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: wake-well
@@ -40,7 +59,30 @@ spec:
             capabilities: { drop: [ALL] }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+        - name: api
+          image: wake-well-api
+          ports:
+            - name: api
+              containerPort: 8081
+          readinessProbe:
+            httpGet: { path: /healthz, port: api }
+          livenessProbe:
+            httpGet: { path: /healthz, port: api }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 10m, memory: 48Mi }
+            limits: { memory: 192Mi }
+          securityContext:
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: logs, mountPath: /data }
       volumes:
+        - name: logs
+          persistentVolumeClaim:
+            claimName: logs
         - name: tmp
           emptyDir: {}
 ---
