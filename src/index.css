@@ -71,6 +71,9 @@ input, select, textarea {
   border-radius: 8px;
   background: var(--ground);
 }
+/* With its own look, iOS counts padding outside the width, so the field runs off the screen. */
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left; }
+input::-webkit-date-and-time-value { min-height: 1lh; margin: 0; text-align: left; }
 textarea { resize: vertical; }
 ::placeholder { color: var(--soft); opacity: 1; }
 
