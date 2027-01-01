@@ -1,0 +1,75 @@
+# nginx with the built web app. No volume and no secrets: the sleep log stays in the browser.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wake-well
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wake-well
+  template:
+    metadata:
+      labels:
+        app: wake-well
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: ghcr.io/littleandi/wake-well
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            runAsUser: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wake-well
+spec:
+  selector:
+    app: wake-well
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Publishes the app inside the tailnet, with HTTPS from Tailscale. The name below becomes the first
+# part of the address, and the operator adds the rest. This repo is public, so don't write the full
+# address here. Never add the annotation tailscale.com/funnel: it would put the app on the internet.
+# Changing the name gives the app a new address, and a browser's log doesn't follow to a new address.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wake-well
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: wake-well
+      port:
+        name: http
+  tls:
+    - hosts: [wake-well]

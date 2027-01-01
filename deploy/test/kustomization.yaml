@@ -1,0 +1,10 @@
+# The files in k8s/ as the test cluster runs them, with the image that was just built.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wake-well
+resources:
+  - ../k8s
+images:
+  - name: ghcr.io/littleandi/wake-well
+    newName: wake-well
+    newTag: test
