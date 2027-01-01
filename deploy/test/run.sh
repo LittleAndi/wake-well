@@ -1,5 +1,5 @@
 #!/bin/bash
-# Starts everything in k8s/ in an empty test cluster, and checks the security and network rules.
+# Upgrades a test cluster from the commit before to the files in k8s/, and checks the security and network rules.
 # There is no Tailscale in it, so a pod in the namespace `tailscale` stands in for the operator's
 # proxy. Needs kind, and the images wake-well:test and wake-well:api-test.
 set -euo pipefail
@@ -16,7 +16,7 @@ finish() {
     kubectl get events -A --sort-by=.lastTimestamp | tail -30 || true
   fi
   kind delete cluster --name $cluster
-  rm -f "$KUBECONFIG" "$apply_log"
+  rm -rf "$KUBECONFIG" "$apply_log" "${previous:-}"
   exit $status
 }
 trap finish EXIT
@@ -37,8 +37,15 @@ provisioner: rancher.io/local-path
 volumeBindingMode: WaitForFirstConsumer
 YAML
 
+# The version before this one first, since the cluster can refuse a change to what already exists.
+# Applied the way Flux does it. Its images are not here, so it never starts.
+apply() { kubectl apply --server-side --field-manager=kustomize-controller --force-conflicts "$@"; }
+previous=$(mktemp -d)
+git -C "$(git rev-parse --show-toplevel)" archive HEAD^ deploy/k8s | tar -x -C "$previous"
+apply -n wake-well -k "$previous/deploy/k8s"
+
 # A pod that breaks the security rules gives a warning here, and never starts
-kubectl apply -k . 2>&1 | tee "$apply_log"
+apply -k . 2>&1 | tee "$apply_log"
 if grep -qi warning "$apply_log"; then fail "the files give warnings"; fi
 kubectl -n wake-well rollout status deploy/wake-well --timeout=120s
 

@@ -41,6 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 2 # the test upgrades from the commit before
       - run: docker build -t wake-well:test -f deploy/web/Dockerfile .
       - run: docker build -t wake-well:api-test -f deploy/api/Dockerfile .
       - name: Check that the files for the cluster can be read
