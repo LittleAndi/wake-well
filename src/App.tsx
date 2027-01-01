@@ -1,30 +1,43 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import TimelineView from "./pages/TimelineView";
-import WeekView from "./pages/WeekView";
-import NotFound from "./pages/NotFound";
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { Toast } from '@/components/Toast';
+import { useLog } from '@/lib/store';
+import { useDark } from '@/lib/useDark';
+import Days from '@/pages/Days';
+import Now from '@/pages/Now';
 
-const queryClient = new QueryClient();
+export const Shell = () => {
+  const dark = useDark();
+  const asleep = !!useLog().activeSleep;
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('night', dark);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0b1113' : '#ffffff');
+  }, [dark]);
+
+  return (
+    <>
+      <Routes>
+        <Route path="/" element={<Now />} />
+        <Route path="/days" element={<Days />} />
+        {/* Includes /timeline and /week, which Days replaced */}
+        <Route path="*" element={<Navigate to="/days" replace />} />
+      </Routes>
+      {!asleep && (
+        <nav className="tabs" aria-label="Main">
+          <NavLink to="/" end>Now</NavLink>
+          <NavLink to="/days">Days</NavLink>
+        </nav>
+      )}
+      <Toast />
+    </>
+  );
+};
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/timeline" element={<TimelineView />} />
-          <Route path="/week" element={<WeekView />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <BrowserRouter>
+    <Shell />
+  </BrowserRouter>
 );
 
 export default App;

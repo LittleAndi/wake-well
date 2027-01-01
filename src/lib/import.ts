@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ACTIVITY_CATEGORIES, ActivityCategory, DayEntry } from '@/types/sleep';
-import { getStorageData, saveStorageData } from './storage';
+import { StorageData } from './storage';
 
 // Loose objects keep fields this version doesn't know about, so nothing is lost on the way.
 // Optional numbers may be null: that is how JSON writes a number the form couldn't read.
@@ -35,6 +35,17 @@ const wakeBlock = z.looseObject({
   notes: optionalText,
 });
 
+const checkIn = z.looseObject({
+  id: z.string().min(1),
+  dayEntryId: z.string(),
+  at: time,
+  alertness: z.number(),
+  mentalClarity: optionalNumber,
+  activityCategory: z.enum(categories).nullish(),
+  activityLabel: optionalText,
+  notes: optionalText,
+});
+
 const peakDip = z.looseObject({ startAt: time, endAt: time, note: optionalText });
 
 const dayEntry = z.looseObject({
@@ -47,13 +58,15 @@ const dayEntry = z.looseObject({
   freeComment: optionalText,
   sleepEpisodes: z.array(sleepEpisode),
   wakeBlocks: z.array(wakeBlock),
+  checkIns: z.array(checkIn).optional(),
   createdAt: time,
   updatedAt: time,
 });
 
-const exportFile = z.looseObject({ version: z.literal('1.0'), days: z.array(dayEntry) });
+const exportFile = z.looseObject({ version: z.enum(['1.0', '1.1']), days: z.array(dayEntry) });
 
 export interface ImportResult {
+  log: StorageData;
   added: number;
   updated: number;
   unchanged: number;
@@ -80,24 +93,18 @@ export const parseExport = (text: string): DayEntry[] => {
 };
 
 /** Adds days to the log. When a day exists in both places, the one changed last is kept whole. */
-export const importEntries = (days: DayEntry[]): ImportResult => {
-  const data = getStorageData();
-  const byDate = new Map(data.entries.map((e) => [e.date, e]));
-  const result: ImportResult = { added: 0, updated: 0, unchanged: 0 };
+export const importEntries = (log: StorageData, days: DayEntry[]): ImportResult => {
+  const byDate = new Map(log.entries.map((e) => [e.date, e]));
+  const count = { added: 0, updated: 0, unchanged: 0 };
 
   for (const day of days) {
     const existing = byDate.get(day.date);
     if (existing && Date.parse(existing.updatedAt) >= Date.parse(day.updatedAt)) {
-      result.unchanged++;
+      count.unchanged++;
       continue;
     }
     byDate.set(day.date, day);
-    result[existing ? 'updated' : 'added']++;
+    count[existing ? 'updated' : 'added']++;
   }
-
-  // One write, so the log is either fully updated or not touched
-  if (result.added || result.updated) {
-    saveStorageData({ ...data, entries: [...byDate.values()] });
-  }
-  return result;
+  return { ...count, log: { ...log, entries: [...byDate.values()] } };
 };

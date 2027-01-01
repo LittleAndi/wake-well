@@ -41,6 +41,18 @@ export interface WakeBlock {
   notes?: string;
 }
 
+/** How alert someone was at one moment. It has no length, unlike a wake block. */
+export interface CheckIn {
+  id: string;
+  dayEntryId: string;
+  at: string;
+  alertness: number;
+  mentalClarity?: number;
+  activityCategory?: ActivityCategory;
+  activityLabel?: string;
+  notes?: string;
+}
+
 export interface PeakDip {
   startAt: string;
   endAt: string;
@@ -57,6 +69,8 @@ export interface DayEntry {
   freeComment?: string;
   sleepEpisodes: SleepEpisode[];
   wakeBlocks: WakeBlock[];
+  /** Missing in days saved before version 1.1 */
+  checkIns?: CheckIn[];
   createdAt: string;
   updatedAt: string;
 }
@@ -65,16 +79,16 @@ export interface UserPreferences {
   timezone: string;
 }
 
-export const ACTIVITY_CATEGORIES: { value: ActivityCategory; label: string; emoji: string }[] = [
-  { value: 'deep_work', label: 'Deep Work', emoji: '🎯' },
-  { value: 'admin', label: 'Admin', emoji: '📋' },
-  { value: 'meetings', label: 'Meetings', emoji: '👥' },
-  { value: 'creative', label: 'Creative', emoji: '🎨' },
-  { value: 'learning', label: 'Learning', emoji: '📚' },
-  { value: 'exercise', label: 'Exercise', emoji: '💪' },
-  { value: 'social', label: 'Social', emoji: '🗣️' },
-  { value: 'chores', label: 'Chores', emoji: '🏠' },
-  { value: 'rest', label: 'Rest', emoji: '☕' },
-  { value: 'gaming', label: 'Gaming', emoji: '🎮' },
-  { value: 'other', label: 'Other', emoji: '📌' },
+export const ACTIVITY_CATEGORIES: { value: ActivityCategory; label: string }[] = [
+  { value: 'deep_work', label: 'Deep work' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'meetings', label: 'Meetings' },
+  { value: 'creative', label: 'Creative' },
+  { value: 'learning', label: 'Learning' },
+  { value: 'exercise', label: 'Exercise' },
+  { value: 'social', label: 'Social' },
+  { value: 'chores', label: 'Chores' },
+  { value: 'rest', label: 'Rest' },
+  { value: 'gaming', label: 'Gaming' },
+  { value: 'other', label: 'Other' },
 ];

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ExportDialog } from '@/components/ExportDialog';
+import { LogFile } from '@/components/LogFile';
+import { Toast } from '@/components/Toast';
 import { exportToJSON } from '@/lib/export';
 import { importEntries, parseExport } from '@/lib/import';
 import { getAllEntries, getStorageData, saveStorageData } from '@/lib/storage';
@@ -26,11 +27,21 @@ const fullDay = day('2026-01-20', undefined, {
     { id: 's1', dayEntryId: 'day-2026-01-20', type: 'night', startAt: '2026-01-19T23:45:00+01:00', endAt: '2026-01-20T06:45:00+01:00', estimatedSleepMinutes: 390, awakeningsCount: 2, notes: 'Woke at 04:50' },
     { id: 's2', dayEntryId: 'day-2026-01-20', type: 'nap', startAt: '2026-01-20T14:00:00+01:00', endAt: '2026-01-20T14:30:00+01:00' },
   ],
+  checkIns: [
+    { id: 'c1', dayEntryId: 'day-2026-01-20', at: '2026-01-20T12:00:30.000Z', alertness: 7, mentalClarity: 6, activityCategory: 'rest', notes: 'Lunch' },
+    { id: 'c2', dayEntryId: 'day-2026-01-20', at: '2026-01-20T15:00:00.000Z', alertness: 4 },
+  ],
   wakeBlocks: [
     { id: 'w1', dayEntryId: 'day-2026-01-20', startAt: '2026-01-20T06:45:00+01:00', endAt: '2026-01-20T09:30:00+01:00', activityCategory: 'admin', activityLabel: 'Email', alertness: 6, mentalClarity: 5, notes: 'Slow' },
   ],
 });
 
+/** Imports into the saved log, and gives back what was counted. */
+const load = (days: DayEntry[]) => {
+  const { log, ...count } = importEntries(getStorageData(), days);
+  saveStorageData(log);
+  return count;
+};
 const save = (entries: DayEntry[]) => saveStorageData({ entries, preferences: { timezone: 'Europe/Stockholm' } });
 
 beforeEach(() => localStorage.clear());
@@ -42,9 +53,9 @@ describe('import', () => {
     const file = exportToJSON(before);
     localStorage.clear();
 
-    expect(importEntries(parseExport(file))).toEqual({ added: 2, updated: 0, unchanged: 0 });
+    expect(load(parseExport(file))).toEqual({ added: 2, updated: 0, unchanged: 0 });
     expect(getAllEntries()).toEqual(before);
-    expect(importEntries(parseExport(file))).toEqual({ added: 0, updated: 0, unchanged: 2 });
+    expect(load(parseExport(file))).toEqual({ added: 0, updated: 0, unchanged: 2 });
     expect(getAllEntries()).toEqual(before);
   });
 
@@ -54,12 +65,18 @@ describe('import', () => {
     const other = day('2026-01-22');
 
     save([older, other]);
-    expect(importEntries([newer, fullDay])).toEqual({ added: 1, updated: 1, unchanged: 0 });
+    expect(load([newer, fullDay])).toEqual({ added: 1, updated: 1, unchanged: 0 });
     expect(getAllEntries()).toEqual([fullDay, newer, other]);
 
-    expect(importEntries([older])).toEqual({ added: 0, updated: 0, unchanged: 1 });
+    expect(load([older])).toEqual({ added: 0, updated: 0, unchanged: 1 });
     expect(getAllEntries()).toEqual([fullDay, newer, other]);
     expect(getStorageData().preferences.timezone).toBe('Europe/Stockholm');
+  });
+
+  it('still reads version 1.0, which has no check-ins', () => {
+    const { checkIns: _, ...old } = fullDay;
+    load(parseExport(JSON.stringify({ version: '1.0', days: [old] })));
+    expect(getAllEntries()).toEqual([old]);
   });
 
   it('accepts an optional number that was exported as null', () => {
@@ -78,24 +95,23 @@ describe('import', () => {
   });
 });
 
-describe('the import in the dialog', () => {
+describe('the import in Days', () => {
   const choose = (text: string) => {
     const file = new File([text], 'log.json', { type: 'application/json' });
     file.text = async () => text; // missing in jsdom
-    fireEvent.change(screen.getByLabelText('JSON export to import'), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('JSON file to import'), { target: { files: [file] } });
   };
 
   it('shows what happened, and changes nothing for a broken file', async () => {
     save([day('2026-01-22')]);
-    render(<ExportDialog />);
-    fireEvent.click(screen.getByRole('button', { name: 'Export / Import' }));
+    render(<><LogFile /><Toast /></>);
 
     choose(exportToJSON([fullDay, { ...day('2026-01-23'), wakeBlocks: undefined }]));
     expect(await screen.findByRole('alert')).toHaveTextContent('Day 2');
     expect(getAllEntries()).toEqual([day('2026-01-22')]);
 
     choose(exportToJSON([fullDay, day('2026-01-22')]));
-    expect(await screen.findByRole('status')).toHaveTextContent('Days added: 1. Updated: 0. Left alone: 1.');
+    expect(await screen.findByRole('status')).toHaveTextContent('1 day added, 0 days updated, 1 day unchanged');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(getAllEntries()).toEqual([fullDay, day('2026-01-22')]);
   });

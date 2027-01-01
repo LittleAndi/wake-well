@@ -16,7 +16,6 @@ on:
       - "index.html"
       - "package*.json"
       - "tsconfig*.json"
-      - "tailwind.config.ts"
       - "vite.config.ts"
       - "deploy/**"
       - "!deploy/README.md"
