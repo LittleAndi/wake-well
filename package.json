@@ -7,6 +7,8 @@
     "dev": "vite",
     "api": "DEV_USER=dev@localhost node server/main.ts",
     "build": "vite build",
+    "build:mcp": "vite build --config vite.mcp.config.ts",
+    "pack:mcp": "npm run build:mcp && npx --yes @anthropic-ai/mcpb@2.1.2 pack dist-mcp/wake-well dist-mcp/wake-well.mcpb",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
